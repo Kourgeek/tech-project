@@ -1,0 +1,8 @@
+outpkg: mocks
+dir: tests/mocks
+mockname: "{{.InterfaceName}}"
+filename: "{{.InterfaceName}}.go"
+packages:
+  catalog-service/internal/repository:
+    config:
+      all: true

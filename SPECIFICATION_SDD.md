@@ -2506,3 +2506,658 @@ git push -u origin chore/init-sdd-workspace
 ```
 
 Merge только после прохождения CI.
+---
+
+## 46. Marketplace Architecture Specification
+
+**Р¤Р°Р№Р»:** `./SPECIFICATION_SDD.md` (Section 46+)  
+**Р’РµСЂСЃРёСЏ:** `1.0.0`  
+**Р”Р°С‚Р°:** `2026-07-26`  
+**РЎС‚Р°С‚СѓСЃ:** `Draft`  
+**Р’Р»Р°РґРµР»РµС†:** `andre`  
+**РќР°Р·РЅР°С‡РµРЅРёРµ:** РІС‹СЃРѕРєРѕСѓСЂРѕРІРЅРµРІР°СЏ Р°СЂС…РёС‚РµРєС‚СѓСЂР° РјР°СЂРєРµС‚РїР»РµР№СЃР° (Р°РЅР°Р»РѕРі Wildberries/Ozon)
+
+---
+
+### 46.1. РћР±Р·РѕСЂ СЃРёСЃС‚РµРјС‹
+
+```
++-----------------------------------------------------------------+
+|                    Client Tier (Web / Mobile)                   |
+|                    CDN / WAF / API Gateway                      |
++------------------+--------------------------------+-------------+
+                   | HTTPS / WebSocket               | HTTPS
+                   v                                v
++---------------------------+       +--------------------------------+
+|   Frontend Services       |       |   Mobile Backend (BFF)         |
+|   (Node.js / NestJS)      |       |   (Node.js / NestJS)           |
++----------+----------------+       +------------+-------------------+
+           | gRPC / REST                       | gRPC / REST
+           v                                  v
++------------------------------------------------------------------+
+|                    Service Mesh (Istio / Linkerd)                |
+|                    +------------------------------------------+  |
+|                    |          Kafka / RabbitMQ (Event Bus)     |  |
+|                    +------------------------------------------+  |
++-------+-----------+-----------+-----------+-----------+----------+
+        |           |           |           |           |          |
+        v           v           v           v           v          v
++----------+ +----------+ +----------+ +----------+ +----------+ +----------+
+| Catalog  | |  Cart    | | Order    | | Payment  | | User     | | Search   |
+| Service  | | Service  | | Service  | | Service  | | Service  | | Service  |
+| (Go)     | | (Go)     | | (Go)     | | (Go)     | | (Node)   | | (Python) |
++----------+ +----------+ +----------+ +----------+ +----------+ +----------+
+        |           |           |           |           |          |
+        v           v           v           v           v          v
++----------+ +----------+ +----------+ +----------+ +----------+ +----------+
+| Logistics| |  AI/ML   | |  Data    | |  Auth    | |  Notif   | |  Audit   |
+| Service  | | Service  | | Pipeline | | Service  | | Service  | | Service  |
+| (Go)     | | (Python) | | (Python) | | (Node)   | | (Go)     | | (Go)     |
++----------+ +----------+ +----------+ +----------+ +----------+ +----------+
+        |           |           |           |           |          |
+        v           v           v           v           v          v
++------------------------------------------------------------------+
+|                    Data Tier                                       |
+|  PostgreSQL  |  MongoDB / Cassandra  |  Redis Cluster             |
+|  (Relational)|  (Catalog / Logs)     |  (Cache / Sessions)       |
+|  TimescaleDB |  Elasticsearch        |  (Rate Limiting)          |
+|  (Metrics)   |  (Search Index)       |                            |
++------------------------------------------------------------------+
+```
+
+---
+
+### 46.2. Domain Boundaries (РіСЂР°РЅРёС†С‹ СЃРµСЂРІРёСЃРѕРІ)
+
+| # | РЎРµСЂРІРёСЃ | Р”РѕРјРµРЅ | РЇР·С‹Рє | РЎС‚РµРє | DB | РЈСЂРѕРІРµРЅСЊ РЅР°РіСЂСѓР·РєРё |
+|---|--------|-------|------|------|----|:-:|
+| 1 | `catalog-service` | РљР°С‚Р°Р»РѕРі С‚РѕРІР°СЂРѕРІ | Go | Fiber / gRPC | MongoDB (С‚РѕРІР°СЂС‹), PostgreSQL (РєР°С‚РµРіРѕСЂРёРё/Р±СЂРµРЅРґС‹), Redis (РєСЌС€) | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+| 2 | `search-service` | РџРѕРёСЃРє | Python | FastAPI / Elasticsearch | Elasticsearch | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+| 3 | `user-service` | РџРѕР»СЊР·РѕРІР°С‚РµР»Рё | Node.js / NestJS | Fastify / gRPC | PostgreSQL, Redis (СЃРµСЃСЃРёРё) | РІС‹СЃРѕРєРёР№ |
+| 4 | `auth-service` | РђРІС‚РѕСЂРёР·Р°С†РёСЏ | Go | Gin / gRPC | PostgreSQL, Redis | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+| 5 | `cart-service` | РљРѕСЂР·РёРЅР° | Go | Fiber / gRPC | Redis (РєРѕСЂР·РёРЅР°), PostgreSQL (РёСЃС‚РѕСЂРёСЏ) | РІС‹СЃРѕРєРёР№ |
+| 6 | `order-service` | Р—Р°РєР°Р·С‹ | Go | Fiber / gRPC | PostgreSQL | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+| 7 | `payment-service` | РћРїР»Р°С‚Р° | Go | Gin / gRPC | PostgreSQL | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+| 8 | `logistics-service` | Р›РѕРіРёСЃС‚РёРєР° / РґРѕСЃС‚Р°РІРєР° | Go | Fiber / gRPC | PostgreSQL, MongoDB (С‚СЂРµРєРёРЅРі) | РІС‹СЃРѕРєРёР№ |
+| 9 | `notification-service` | РЈРІРµРґРѕРјР»РµРЅРёСЏ | Go | Fiber / AMQP | MongoDB (С€Р°Р±Р»РѕРЅС‹), Redis (РѕС‡РµСЂРµРґРё) | СЃСЂРµРґРЅРёР№ |
+| 10 | `ai-recommendation-service` | Р РµРєРѕРјРµРЅРґР°С†РёРё / AI | Python | FastAPI / gRPC | MongoDB, Redis (embedding cache) | СЃСЂРµРґРЅРёР№ |
+| 11 | `data-pipeline` | ETL / Р°РЅР°Р»РёС‚РёРєР° | Python | Airflow / Spark | ClickHouse, S3 | СЃСЂРµРґРЅРёР№ |
+| 12 | `audit-service` | РђСѓРґРёС‚ / Р»РѕРіРё | Go | Fiber / AMQP | MongoDB, Elasticsearch | СЃСЂРµРґРЅРёР№ |
+| 13 | `pricing-service` | Р¦РµРЅРѕРѕР±СЂР°Р·РѕРІР°РЅРёРµ | Go | Fiber / gRPC | PostgreSQL, Redis | РІС‹СЃРѕРєРёР№ |
+| 14 | `inventory-service` | РЎРєР»Р°Рґ / РѕСЃС‚Р°С‚РєРё | Go | Fiber / gRPC | PostgreSQL, Redis | РІС‹СЃРѕРєРёР№ |
+| 15 | `review-rating-service` | РћС‚Р·С‹РІС‹ Рё СЂРµР№С‚РёРЅРіРё | Node.js / NestJS | Fastify / gRPC | PostgreSQL | СЃСЂРµРґРЅРёР№ |
+| 16 | `seller-service` | РљР°Р±РёРЅРµС‚ РїСЂРѕРґР°РІС†Р° | Node.js / NestJS | Fastify / REST | PostgreSQL, S3 (С„РѕС‚Рѕ) | РІС‹СЃРѕРєРёР№ |
+| 17 | `admin-service` | РђРґРјРёРЅ-РїР°РЅРµР»СЊ Р±СЌРєРµРЅРґ | Node.js / NestJS | Fastify / REST | PostgreSQL | РЅРёР·РєРёР№ |
+| 18 | `bff-frontend` | Backend for Frontend | Node.js / NestJS | Fastify / GraphQL | Redis (РєСЌС€ РѕС‚РІРµС‚РѕРІ) | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+| 19 | `bff-mobile` | Backend for Mobile | Node.js / NestJS | Fastify / REST | Redis (РєСЌС€ РѕС‚РІРµС‚РѕРІ) | РєСЂРёС‚РёС‡РµСЃРєРёР№ |
+
+---
+
+### 46.3. Communication Protocols (РїСЂРѕС‚РѕРєРѕР»С‹ РІР·Р°РёРјРѕРґРµР№СЃС‚РІРёСЏ)
+
+| РџР°СЂР° СЃРµСЂРІРёСЃРѕРІ | РџСЂРѕС‚РѕРєРѕР» | РќР°РїСЂР°РІР»РµРЅРёРµ | Р¤РѕСЂРјР°С‚ | РћР±РѕСЃРЅРѕРІР°РЅРёРµ |
+|---|---|---|---|---|
+| Gateway -> BFF | HTTPS / REST | req | JSON | СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ HTTP |
+| BFF -> catalog-service | gRPC | req/res | Protobuf | РЅРёР·РєР°СЏ Р·Р°РґРµСЂР¶РєР°, strong typing |
+| BFF -> user-service | gRPC | req/res | Protobuf | СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ РїР°С‚С‚РµСЂРЅ |
+| BFF -> search-service | HTTPS / REST | req/res | JSON | Elasticsearch API |
+| BFF -> cart-service | gRPC | req/res | Protobuf | СЃРёРЅС…СЂРѕРЅРЅС‹Р№ РґРѕСЃС‚СѓРї |
+| BFF -> order-service | gRPC | req/res | Protobuf | РєСЂРёС‚РёС‡РµСЃРєРёР№ РґРѕРјРµРЅ |
+| BFF -> payment-service | gRPC | req/res | Protobuf | РєСЂРёС‚РёС‡РµСЃРєРёР№ РґРѕРјРµРЅ |
+| BFF -> logistics-service | gRPC | req/res | Protobuf | СЃРёРЅС…СЂРѕРЅРЅС‹Р№ РґРѕСЃС‚СѓРї |
+| BFF -> ai-recommendation-service | gRPC | req/res | Protobuf | batch inference |
+| order-service -> payment-service | gRPC (sync) + Kafka (async) | req/event | Protobuf / JSON | РѕРїР»Р°С‚Р° СЃРёРЅС…СЂРѕРЅРЅРѕ, РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ Р°СЃРёРЅС…СЂРѕРЅРЅРѕ |
+| order-service -> inventory-service | gRPC | req/res | Protobuf | Р±Р»РѕРєРёСЂРѕРІРєР° РѕСЃС‚Р°С‚РєРѕРІ |
+| order-service -> notification-service | Kafka (async) | event | JSON | РґРѕСЃС‚Р°РІРєР° СѓРІРµРґРѕРјР»РµРЅРёР№ |
+| payment-service -> notification-service | Kafka (async) | event | JSON | СѓРІРµРґРѕРјР»РµРЅРёРµ РѕР± РѕРїР»Р°С‚Рµ |
+| catalog-service -> search-service | Kafka (async) | event | JSON | РёРЅРґРµРєСЃР°С†РёСЏ РїСЂРё РёР·РјРµРЅРµРЅРёРё РєР°С‚Р°Р»РѕРіР° |
+| any -> audit-service | Kafka (async) | event | JSON | Р°СѓРґРёС‚ РІСЃРµС… РґРµР№СЃС‚РІРёР№ |
+| any -> data-pipeline | Kafka (async) | event | JSON | ETL РІ Р°РЅР°Р»РёС‚РёРєСѓ |
+| pricing-service -> catalog-service | Kafka (async) | event | JSON | РѕР±РЅРѕРІР»РµРЅРёРµ С†РµРЅ |
+| seller-service -> catalog-service | gRPC | req/res | Protobuf | СѓРїСЂР°РІР»РµРЅРёРµ РєР°С‚Р°Р»РѕРіРѕРј |
+| review-rating-service -> catalog-service | Kafka (async) | event | JSON | РѕР±РЅРѕРІР»РµРЅРёРµ СЂРµР№С‚РёРЅРіР° С‚РѕРІР°СЂР° |
+| notification-service -> external (email/SMS/push) | HTTPS (outbound) | req | JSON | РІРЅРµС€РЅРёРµ РїСЂРѕРІР°Р№РґРµСЂС‹ |
+
+---
+
+### 46.4. Data Schema: Catalog Domain
+
+#### 46.4.1. MongoDB вЂ” documents (С‚РѕРІР°СЂС‹)
+
+```yaml
+collection: products
+schema:
+  _id: ObjectId
+  sku: string (unique, indexed)
+  name: string (full-text)
+  description: string (full-text)
+  slug: string (unique, indexed)
+  category:
+    id: ObjectId (ref: categories)
+    path: string (breadcrumb: "Electronics > Smartphones > iPhone")
+    level: int
+  brand:
+    id: ObjectId (ref: brands)
+    name: string
+  seller:
+    id: ObjectId (ref: sellers)
+    name: string
+  price:
+    original: decimal
+    current: decimal
+    currency: string (ISO 4217)
+    discount_percent: int
+    updated_at: ISODate
+  inventory:
+    total: int
+    available: int
+    reserved: int
+    warehouses:
+      - warehouse_id: string
+        quantity: int
+  attributes:
+    - key: string
+      value: string
+      type: string (text / number / boolean / enum / color)
+  media:
+    images:
+      - url: string
+        thumbnail: string
+        alt: string
+        order: int
+    videos:
+      - url: string
+        thumbnail: string
+    catalogs:
+      - url: string
+  variants:
+    - sku: string
+      name: string
+      attributes:
+        - key: string
+          value: string
+      price_override: decimal
+      inventory_override: int
+  status: enum (draft / published / archived / discontinued)
+  rating:
+    average: float
+    count: int
+  seo:
+    title: string
+    description: string
+    keywords: [string]
+  metadata:
+    created_by: ObjectId
+    created_at: ISODate
+    updated_at: ISODate
+    version: int
+  indexes:
+    - sku (unique)
+    - slug (unique)
+    - category.id
+    - brand.id
+    - seller.id
+    - status
+    - price.current
+    - rating.average
+    - full-text: [name, description]
+```
+
+#### 46.4.2. PostgreSQL вЂ” categories, brands, attributes (СЃРїСЂР°РІРѕС‡РЅРёРєРё)
+
+```sql
+-- categories
+CREATE TABLE categories (
+    id          BIGSERIAL PRIMARY KEY,
+    parent_id   BIGINT REFERENCES categories(id),
+    name        VARCHAR(255) NOT NULL,
+    slug        VARCHAR(255) NOT NULL UNIQUE,
+    description TEXT,
+    sort_order  INT DEFAULT 0,
+    is_active   BOOLEAN DEFAULT TRUE,
+    created_at  TIMESTAMPTZ DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_categories_parent ON categories(parent_id);
+CREATE INDEX idx_categories_slug ON categories(slug);
+
+-- brands
+CREATE TABLE brands (
+    id          BIGSERIAL PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL,
+    slug        VARCHAR(255) NOT NULL UNIQUE,
+    logo_url    VARCHAR(512),
+    is_active   BOOLEAN DEFAULT TRUE,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- product_attributes (Р°С‚СЂРёР±СѓС‚С‹ РєР°С‚Р°Р»РѕРіР°)
+CREATE TABLE product_attributes (
+    id          BIGSERIAL PRIMARY KEY,
+    category_id BIGINT REFERENCES categories(id),
+    name        VARCHAR(255) NOT NULL,
+    type        VARCHAR(50) NOT NULL,
+    is_filter   BOOLEAN DEFAULT FALSE,
+    is_sortable BOOLEAN DEFAULT FALSE,
+    sort_order  INT DEFAULT 0,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- attribute_values (Р·РЅР°С‡РµРЅРёСЏ РґР»СЏ enum-Р°С‚СЂРёР±СѓС‚РѕРІ)
+CREATE TABLE attribute_values (
+    id              BIGSERIAL PRIMARY KEY,
+    attribute_id    BIGINT REFERENCES product_attributes(id),
+    value           VARCHAR(255) NOT NULL,
+    display_value   VARCHAR(255),
+    sort_order      INT DEFAULT 0,
+    created_at      TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(attribute_id, value)
+);
+```
+
+---
+
+### 46.5. Data Schema: Order Domain
+
+#### 46.5.1. PostgreSQL вЂ” orders (РѕСЃРЅРѕРІРЅС‹Рµ С‚Р°Р±Р»РёС†С‹)
+
+```sql
+-- orders
+CREATE TABLE orders (
+    id              BIGSERIAL PRIMARY KEY,
+    order_number    VARCHAR(32) NOT NULL UNIQUE,
+    user_id         BIGINT NOT NULL REFERENCES users(id),
+    status          VARCHAR(50) NOT NULL,
+    total_amount    DECIMAL(15, 2) NOT NULL,
+    discount_amount DECIMAL(15, 2) DEFAULT 0,
+    shipping_amount DECIMAL(15, 2) DEFAULT 0,
+    tax_amount      DECIMAL(15, 2) DEFAULT 0,
+    payment_amount  DECIMAL(15, 2) NOT NULL,
+    currency        VARCHAR(3) DEFAULT 'RUB',
+    payment_status  VARCHAR(30) DEFAULT 'pending',
+    shipping_status VARCHAR(30) DEFAULT 'pending',
+    tracking_number VARCHAR(64),
+    delivery_address JSONB NOT NULL,
+    notes           TEXT,
+    placed_at       TIMESTAMPTZ,
+    completed_at    TIMESTAMPTZ,
+    cancelled_at    TIMESTAMPTZ,
+    cancelled_by    VARCHAR(50),
+    created_at      TIMESTAMPTZ DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ DEFAULT NOW(),
+    INDEX idx_orders_user (user_id),
+    INDEX idx_orders_status (status),
+    INDEX idx_orders_number (order_number),
+    INDEX idx_orders_placed (placed_at)
+);
+
+-- order_items
+CREATE TABLE order_items (
+    id              BIGSERIAL PRIMARY KEY,
+    order_id        BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_sku     VARCHAR(64) NOT NULL,
+    product_name    VARCHAR(512) NOT NULL,
+    product_image   VARCHAR(512),
+    seller_id       BIGINT NOT NULL,
+    quantity        INT NOT NULL,
+    unit_price      DECIMAL(12, 2) NOT NULL,
+    total_price     DECIMAL(15, 2) NOT NULL,
+    discount_amount DECIMAL(12, 2) DEFAULT 0,
+    tax_rate        DECIMAL(5, 4) DEFAULT 0,
+    attributes      JSONB,
+    created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_order_items_order ON order_items(order_id);
+CREATE INDEX idx_order_items_sku ON order_items(product_sku);
+
+-- order_status_history
+CREATE TABLE order_status_history (
+    id          BIGSERIAL PRIMARY KEY,
+    order_id    BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    from_status VARCHAR(50),
+    to_status   VARCHAR(50) NOT NULL,
+    reason      TEXT,
+    actor       VARCHAR(50),
+    metadata    JSONB,
+    created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_order_status_history_order ON order_status_history(order_id);
+
+-- order_payments
+CREATE TABLE order_payments (
+    id              BIGSERIAL PRIMARY KEY,
+    order_id        BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    payment_id      VARCHAR(64) NOT NULL,
+    provider        VARCHAR(50) NOT NULL,
+    amount          DECIMAL(15, 2) NOT NULL,
+    currency        VARCHAR(3) DEFAULT 'RUB',
+    status          VARCHAR(30) NOT NULL,
+    transaction_id  VARCHAR(128),
+    raw_response    JSONB,
+    processed_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_order_payments_order ON order_payments(order_id);
+
+-- order_shipments
+CREATE TABLE order_shipments (
+    id              BIGSERIAL PRIMARY KEY,
+    order_id        BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    tracking_number VARCHAR(64),
+    carrier         VARCHAR(100),
+    status          VARCHAR(30) NOT NULL,
+    origin          VARCHAR(255),
+    destination     VARCHAR(255),
+    estimated_at    TIMESTAMPTZ,
+    delivered_at    TIMESTAMPTZ,
+    metadata        JSONB,
+    created_at      TIMESTAMPTZ DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_order_shipments_order ON order_shipments(order_id);
+CREATE INDEX idx_order_shipments_tracking ON order_shipments(tracking_number);
+
+-- order_refunds
+CREATE TABLE order_refunds (
+    id              BIGSERIAL PRIMARY KEY,
+    order_id        BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    payment_id      BIGINT REFERENCES order_payments(id),
+    amount          DECIMAL(15, 2) NOT NULL,
+    reason          VARCHAR(255),
+    status          VARCHAR(30) NOT NULL,
+    initiated_by    VARCHAR(50),
+    processed_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_order_refunds_order ON order_refunds(order_id);
+```
+
+---
+
+### 46.6. Event Schema (Kafka Topics)
+
+| Topic | Producer | Consumer | Р¤РѕСЂРјР°С‚ | РћРїРёСЃР°РЅРёРµ |
+|---|---|---|---|---|
+| `orders.created` | order-service | payment, inventory, notification | JSON | РќРѕРІС‹Р№ Р·Р°РєР°Р· |
+| `orders.confirmed` | order-service | payment, logistics | JSON | Р—Р°РєР°Р· РїРѕРґС‚РІРµСЂР¶РґС‘РЅ |
+| `orders.paid` | payment-service | order-service, notification | JSON | РћРїР»Р°С‚Р° РїСЂРѕС€Р»Р° |
+| `orders.shipped` | logistics-service | order-service, notification | JSON | Р—Р°РєР°Р· РѕС‚РїСЂР°РІР»РµРЅ |
+| `orders.delivered` | logistics-service | order-service, rating | JSON | Р—Р°РєР°Р· РґРѕСЃС‚Р°РІР»РµРЅ |
+| `orders.cancelled` | order-service / payment-service | notification, audit | JSON | Р—Р°РєР°Р· РѕС‚РјРµРЅС‘РЅ |
+| `orders.refunded` | payment-service | order-service, notification | JSON | Р’РѕР·РІСЂР°С‚ СЃСЂРµРґСЃС‚РІ |
+| `products.created` | catalog-service / seller-service | search, data-pipeline | JSON | РќРѕРІС‹Р№ С‚РѕРІР°СЂ |
+| `products.updated` | catalog-service / seller-service | search, pricing | JSON | РћР±РЅРѕРІР»РµРЅРёРµ С‚РѕРІР°СЂР° |
+| `products.deleted` | catalog-service | search, inventory | JSON | РЈРґР°Р»РµРЅРёРµ С‚РѕРІР°СЂР° |
+| `products.price_changed` | pricing-service | catalog-service, search | JSON | РР·РјРµРЅРµРЅРёРµ С†РµРЅС‹ |
+| `products.inventory_changed` | inventory-service | catalog-service | JSON | РР·РјРµРЅРµРЅРёРµ РѕСЃС‚Р°С‚РєРѕРІ |
+| `users.registered` | user-service | notification, data-pipeline, audit | JSON | Р РµРіРёСЃС‚СЂР°С†РёСЏ |
+| `users.updated` | user-service | notification | JSON | РћР±РЅРѕРІР»РµРЅРёРµ РїСЂРѕС„РёР»СЏ |
+| `users.verified` | auth-service | user-service, notification | JSON | Р’РµСЂРёС„РёРєР°С†РёСЏ |
+| `payments.completed` | payment-service | order-service, audit | JSON | РџР»Р°С‚С‘Р¶ Р·Р°РІРµСЂС€С‘РЅ |
+| `payments.failed` | payment-service | order-service, notification | JSON | РџР»Р°С‚С‘Р¶ РѕС‚РєР»РѕРЅС‘РЅ |
+| `payments.refunded` | payment-service | order-service, audit | JSON | Р’РѕР·РІСЂР°С‚ РїР»Р°С‚РµР¶Р° |
+| `search.indexed` | search-service | вЂ” | JSON | РРЅРґРµРєСЃР°С†РёСЏ (РІРЅСѓС‚СЂРµРЅРЅРёР№) |
+| `notifications.sent` | notification-service | audit | JSON | РћС‚РїСЂР°РІР»РµРЅРѕ СѓРІРµРґРѕРјР»РµРЅРёРµ |
+| `ratings.created` | review-rating-service | catalog-service | JSON | РќРѕРІС‹Р№ РѕС‚Р·С‹РІ/СЂРµР№С‚РёРЅРі |
+| `audit.event` | all services | audit-service | JSON | РђСѓРґРёС‚ РІСЃРµС… РґРµР№СЃС‚РІРёР№ |
+| `analytics.event` | all services | data-pipeline | JSON | РђРЅР°Р»РёС‚РёС‡РµСЃРєРёРµ СЃРѕР±С‹С‚РёСЏ |
+
+---
+
+### 46.7. Fault Tolerance Architecture (РћС‚РєР°Р·РѕСѓСЃС‚РѕР№С‡РёРІРѕСЃС‚СЊ)
+
+#### 46.7.1. Circuit Breaker Pattern
+
+```
++-------------+     gRPC     +-------------+
+|  Caller     | ---------->  |  Callee     |
+|  Service    |              |  Service    |
++-------------+              +-------------+
+       |                            |
+       |  +-------------------------+
+       |  | Circuit Breaker (per dependency)
+       |  v
+       |  State Machine:
+       |  +----------+    timeout    +----------+
+       |  | CLOSED   | ---------->  | OPEN     |
+       |  |          |              |          |
+       |  | OK       | <----------- | Failures |
+       |  |          |  half-open   | > thresh |
+       |  +----------+              +----------+
+       |                            |
+       |                    +-------+
+       |                    v
+       |               +----------+
+       |               | HALF-OPEN |
+       |               | (probe)   |
+       |               +----------+
+       v
+    Metrics:
+    - success_count
+    - failure_count
+    - failure_rate
+    - last_failure_at
+    - state transitions
+```
+
+Circuit Breaker Configuration per service:
+
+| Dependency | Failure Threshold | Timeout | Half-Open Max Calls | Fallback |
+|---|:-:|:-:|:-:|---|
+| PostgreSQL (same service) | N/A (connection pool) | N/A | N/A | Connection pool retry |
+| Redis (cache) | 5 failures / 10s | 5s | 3 | Return stale cache / empty |
+| gRPC peer service | 10 failures / 30s | 3s | 2 | Cached response / graceful degradation |
+| Kafka (produce) | 20 failures / 60s | 10s | 5 | Local retry queue |
+| Kafka (consume) | N/A | N/A | N/A | DLQ (Dead Letter Queue) |
+| External payment API | 5 failures / 30s | 15s | 1 | Queue for retry |
+| External search (ES) | 10 failures / 30s | 5s | 3 | Fallback to DB query |
+| S3 / CDN | 15 failures / 60s | 10s | 5 | Serve cached / placeholder |
+
+#### 46.7.2. Retry Policy
+
+| Scenario | Strategy | Max Retries | Backoff | Jitter |
+|---|:-:|---|---|:-:|
+| gRPC internal call | Exponential | 3 | 100ms -> 200ms -> 400ms | +/-25% |
+| HTTP external API | Exponential | 5 | 500ms -> 1s -> 2s -> 4s -> 8s | +/-20% |
+| DB query | Linear | 2 | 50ms, 100ms | No |
+| Redis operation | Linear | 3 | 20ms, 40ms, 80ms | No |
+| Kafka produce | Fixed | 10 | 1s | No |
+| Kafka consume (reprocess) | Exponential | 5 | 1s -> 5s -> 30s -> 2m -> 10m | +/-10% |
+| Payment provider | Exponential | 3 | 2s -> 10s -> 30s | +/-15% |
+| Email/SMS (async) | Fixed | 5 | 5m | No |
+
+Retry-able errors:
+- `UNAVAILABLE`, `DEADLINE_EXCEEDED`, `RESOURCE_EXHAUSTED` (gRPC)
+- `ECONNRESET`, `ETIMEDOUT`, `EAI_AGAIN` (HTTP)
+- `READ_TIMEOUT`, `CONNECTION_TIMEOUT` (DB)
+
+Non-retry-able errors:
+- `INVALID_ARGUMENT`, `NOT_FOUND`, `ALREADY_EXISTS` (gRPC)
+- `400`, `404`, `422`, `409` (HTTP)
+- `FOREIGN_KEY_VIOLATION`, `UNIQUE_VIOLATION` (DB)
+
+#### 46.7.3. Dead Letter Queue (DLQ) Strategy
+
+```
+Kafka Topic: <original-topic>.dlq
+
+Schema:
+{
+    "original_topic": string,
+    "original_partition": int,
+    "original_offset": int,
+    "message": <original_payload>,
+    "error": string,
+    "retry_count": int,
+    "last_error": string,
+    "failed_at": ISODate,
+    "service": string
+}
+```
+
+DLQ Processing:
+1. Consumer monitors DLQ topics
+2. Alert on new DLQ messages (PagerDuty / Slack)
+3. Manual review or automated reprocessing (max 3 reprocesses)
+4. After max reprocesses: archive to S3 + notify owner
+
+#### 46.7.4. Multi-Region Deployment (Conceptual)
+
+```
+              +-------------------------------------+
+              |         Global Load Balancer          |
+              |        (CloudFlare / Route53)         |
+              +-----+--------------+-----------------+
+                    |              |
+                    v              v
+        +-------------------+  +-------------------+
+        |   Region: EU-CENTRAL  |  Region: EU-WEST  |
+        |   (Primary)           |  (DR / Active-Passive)
+        +---+---+---+---+------+  +---+---+---+---+
+            |   |   |   |                 |   |   |   |
+        +---v---v---v---v-------+  +-----v---v---v---+
+        |  K8s Cluster          |  |  K8s Cluster    |
+        |  (7 nodes)            |  |  (3 nodes)      |
+        |                       |  |                 |
+        |  Go svcs              |  |  Go svcs        |
+        |  Node svcs            |  |  Go svcs        |
+        |  Python svcs          |  |  Python svcs    |
+        |  Kafka (3)            |  |  Kafka (1)      |
+        |  PG (primary + repl)  |  |  PG (replica)   |
+        +-----------------------+  +-----------------+
+              |                          |
+              v                          v
+        +-------------------------------------+
+        |   Kafka MirrorMaker 2 (async)       |
+        |   PG Stream Replication (sync)       |
+        |   Redis Sentinel (cross-region)      |
+        |   S3 Cross-Region Replication        |
+        +-------------------------------------+
+```
+
+| Component | Primary Region | DR Region | Sync Mode | RPO | RTO |
+|---|:-:|:-:|---|:-:|:-:|
+| PostgreSQL | EU-Central | EU-West | Streaming replication (sync) | ~0 | < 5 min |
+| Kafka | EU-Central | EU-West | MirrorMaker 2 (async) | < 1 min | < 10 min |
+| Redis | EU-Central | EU-West | Sentinel failover | ~30s | < 1 min |
+| MongoDB | EU-Central | EU-West | Replica set (async) | ~5s | < 10 min |
+| Elasticsearch | EU-Central | EU-West | Snapshot + restore | N/A | < 30 min |
+| S3 / CDN | Multi-region | Multi-region | CRR (cross-region) | ~1 min | < 5 min |
+| K8s Pods | EU-Central | EU-West | Auto-scaling | N/A | < 3 min |
+
+---
+
+### 46.8. Infrastructure Topology
+
+#### 46.8.1. Kubernetes Namespace Structure
+
+```yaml
+namespaces:
+  - platform      # Kafka, Redis, PostgreSQL, Elasticsearch (operators)
+  - catalog       # catalog-service, inventory-service
+  - commerce      # cart-service, order-service, pricing-service
+  - payment       # payment-service, billing-service
+  - users         # user-service, auth-service
+  - search        # search-service, elastic-operator
+  - logistics     # logistics-service
+  - ai            # ai-recommendation-service, ml-models
+  - notifications # notification-service
+  - admin         # admin-service, seller-service
+  - observability # Prometheus, Grafana, Jaeger, Loki
+  - ingress       # API Gateway, BFF services
+```
+
+#### 46.8.2. Terraform Module Structure
+
+```
+infra/terraform/
++-- modules/
+|   +-- cluster/              # K8s cluster (EKS/GKE)
+|   +-- networking/           # VPC, subnets, ALB, service mesh
+|   +-- database/             # RDS, ElastiCache, MongoDB Atlas
+|   +-- kafka/                # MSK / Strimzi on K8s
+|   +-- elasticsearch/        # Elastic Cloud / ECK
+|   +-- monitoring/           # Prometheus, Grafana, Alertmanager
+|   +-- storage/              # S3 buckets, CloudFront
+|   +-- security/             # IAM, KMS, WAF, secrets
++-- environments/
+|   +-- dev/
+|   +-- staging/
+|   +-- prod/
++-- state/
+    +-- dev.tfstate
+    +-- staging.tfstate
+    +-- prod.tfstate
+```
+
+#### 46.8.3. Monitoring Stack
+
+| Component | Purpose | Metrics Collected |
+|---|---|---|
+| Prometheus | Metrics collection | Service latency, error rate, throughput, resource usage |
+| Grafana | Dashboards & alerts | Business KPIs, SLOs, capacity planning |
+| Jaeger / Tempo | Distributed tracing | Request flow across services, latency hotspots |
+| Loki | Log aggregation | Structured logs, error patterns |
+| Alertmanager | Alert routing | PagerDuty, Slack, email notifications |
+| Blackbox exporter | Health checks | HTTP/TCP probes, DNS resolution |
+
+Key SLOs:
+
+| Service | SLO | Target |
+|---|:-:|
+| All services | Availability | 99.95% |
+| catalog-service | P99 latency | < 200ms |
+| search-service | P99 latency | < 100ms |
+| order-service | Availability | 99.99% |
+| payment-service | Availability | 99.99% |
+| auth-service | Availability | 99.99% |
+| All services | Error rate | < 0.1% |
+| DB replication | Lag | < 1s |
+
+---
+
+### 46.9. Service Registry (projects/<service>/)
+
+| # | Project | Path | Language | Status |
+|---|---------|------|----------|:-:|
+| 1 | `bff-frontend` | `projects/bff-frontend/` | Node.js | draft |
+| 2 | `bff-mobile` | `projects/bff-mobile/` | Node.js | draft |
+| 3 | `catalog-service` | `projects/catalog-service/` | Go | draft |
+| 4 | `search-service` | `projects/search-service/` | Python | draft |
+| 5 | `user-service` | `projects/user-service/` | Node.js | draft |
+| 6 | `auth-service` | `projects/auth-service/` | Go | draft |
+| 7 | `cart-service` | `projects/cart-service/` | Go | draft |
+| 8 | `order-service` | `projects/order-service/` | Go | draft |
+| 9 | `payment-service` | `projects/payment-service/` | Go | draft |
+| 10 | `logistics-service` | `projects/logistics-service/` | Go | draft |
+| 11 | `notification-service` | `projects/notification-service/` | Go | draft |
+| 12 | `ai-recommendation-service` | `projects/ai-recommendation-service/` | Python | draft |
+| 13 | `data-pipeline` | `projects/data-pipeline/` | Python | draft |
+| 14 | `audit-service` | `projects/audit-service/` | Go | draft |
+| 15 | `pricing-service` | `projects/pricing-service/` | Go | draft |
+| 16 | `inventory-service` | `projects/inventory-service/` | Go | draft |
+| 17 | `review-rating-service` | `projects/review-rating-service/` | Node.js | draft |
+| 18 | `seller-service` | `projects/seller-service/` | Node.js | draft |
+| 19 | `admin-service` | `projects/admin-service/` | Node.js | draft |
+
+---
+
+### 46.10. ADR Register (Architecture Decision Records)
+
+| ADR ID | Title | Status | Description |
+|---|---|:-:|---|
+| ADR-001 | Microservices architecture | Accepted | Split into 19 bounded contexts |
+| ADR-002 | Go for critical services | Accepted | High throughput, low latency, small footprint |
+| ADR-003 | Node.js/NestJS for business logic | Accepted | Fast development, strong typing, ecosystem |
+| ADR-004 | Python for AI/ML/Data | Accepted | ML libraries, data processing |
+| ADR-005 | gRPC for internal comms | Accepted | Protobuf, low overhead, strong contracts |
+| ADR-006 | REST for external APIs | Accepted | Broad compatibility, caching |
+| ADR-007 | Kafka for event streaming | Accepted | High throughput, durable, replayable |
+| ADR-008 | PostgreSQL for transactional data | Accepted | ACID, mature, wide adoption |
+| ADR-009 | MongoDB for catalog documents | Accepted | Flexible schema, document model |
+| ADR-010 | Elasticsearch for search | Accepted | Full-text, aggregations, proven |
+| ADR-011 | Redis for caching and sessions | Accepted | In-memory speed, rich data structures |
+| ADR-012 | Circuit breaker pattern | Accepted | Fail fast, prevent cascade failures |
+| ADR-013 | Multi-region active-passive | Accepted | Cost-effective DR, simpler ops |
+| ADR-014 | Kubernetes for orchestration | Accepted | Industry standard, auto-scaling |
+| ADR-015 | Terraform for IaC | Accepted | Declarative, state management, multi-provider |

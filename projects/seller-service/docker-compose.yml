@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  seller-db:
+    image: postgres:16-alpine
+    container_name: seller-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: seller_db
+      POSTGRES_USER: seller
+      POSTGRES_PASSWORD: seller_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - seller-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seller -d seller_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - seller-network
+
+  seller-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: seller-service
+    restart: unless-stopped
+    environment:
+      PORT: 8085
+      GRPC_PORT: 9090
+      HTTP_PORT: 8085
+      ENV: production
+      LOG_LEVEL: info
+      DB_HOST: seller-db
+      DB_PORT: 5432
+      DB_USER: seller
+      DB_PASSWORD: seller_password
+      DB_NAME: seller_db
+      DB_SSLMODE: disable
+      CATALOG_HOST: catalog-service
+      CATALOG_PORT: 8080
+      ORDER_HOST: order-service
+      ORDER_PORT: 8081
+      AUTH_HOST: auth-service
+      AUTH_PORT: 8082
+    ports:
+      - "8085:8085"
+      - "9090:9090"
+    depends_on:
+      seller-db:
+        condition: service_healthy
+    networks:
+      - seller-network
+
+volumes:
+  seller-db-data:
+
+networks:
+  seller-network:
+    driver: bridge

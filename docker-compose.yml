@@ -1,0 +1,173 @@
+version: '3.8'
+
+services:
+  catalog-service:
+    build:
+      context: ./projects/catalog-service
+      dockerfile: Dockerfile
+    container_name: catalog-service
+    ports:
+      - "50051:50051"
+    environment:
+      - GRPC_PORT=50051
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=catalog
+      - DB_PASSWORD=catalog
+      - DB_NAME=catalog
+      - DB_SSL_MODE=disable
+      - LOG_LEVEL=info
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - catalog-network
+      - search-network
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: catalog-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=catalog
+      - POSTGRES_PASSWORD=catalog
+      - POSTGRES_DB=catalog
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - catalog-network
+      - search-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalog"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  search-service:
+    build:
+      context: ./projects/search-service
+      dockerfile: Dockerfile
+    container_name: search-service
+    ports:
+      - "50052:50052"
+    environment:
+      - GRPC_PORT=50052
+      - ES_HOSTS=http://elasticsearch:9200
+      - ES_INDEX_NAME=products
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=catalog
+      - DB_PASSWORD=catalog
+      - DB_NAME=catalog
+      - DB_SSL_MODE=disable
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50051
+      - LOG_LEVEL=info
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - search-network
+    restart: unless-stopped
+
+  elasticsearch:
+    image: elasticsearch:8.12.0
+    container_name: elasticsearch
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - search-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  kibana:
+    image: kibana:8.12.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - search-network
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  elasticsearch-data:
+
+  cart-service:
+    build:
+      context: ./projects/cart-service
+      dockerfile: Dockerfile
+    container_name: cart-service
+    ports:
+      - "8081:8081"
+      - "50053:50053"
+    environment:
+      - GRPC_PORT=50053
+      - SERVER_PORT=8081
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=catalog
+      - DB_PASSWORD=catalog
+      - DB_NAME=catalog
+      - DB_SSL_MODE=disable
+      - REDIS_HOST=redis-cart
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=1
+      - REDIS_CART_TTL=86400
+      - REDIS_SAVED_TTL=2592000
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50051
+      - LOG_LEVEL=info
+    depends_on:
+      redis-cart:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+    networks:
+      - catalog-network
+      - search-network
+    restart: unless-stopped
+
+  redis-cart:
+    image: redis:7-alpine
+    container_name: cart-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-cart-data:/data
+    networks:
+      - catalog-network
+      - search-network
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  elasticsearch-data:
+  redis-cart-data:
+
+networks:
+  catalog-network:
+    driver: bridge
+  search-network:
+    driver: bridge

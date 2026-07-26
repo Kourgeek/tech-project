@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  bff-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bff-service
+    ports:
+      - "8085:8085"
+    environment:
+      - SERVER_PORT=8085
+      - LOG_LEVEL=info
+      - REDIS_HOST=redis-bff
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=0
+      - REDIS_PREFIX=bff:
+      - JWT_SECRET=bff-secret-key-change-in-production
+      - JWT_EXPIRY=3600
+      - JWT_ISSUER=bff-service
+      - CORS_ALLOWED_ORIGINS=*
+      - RATE_LIMIT_RPS=100
+      - RATE_LIMIT_BURST=200
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50051
+      - AUTH_SERVICE_HOST=auth-service
+      - AUTH_SERVICE_PORT=50054
+      - CART_SERVICE_HOST=cart-service
+      - CART_SERVICE_PORT=50053
+      - ORDER_SERVICE_HOST=order-service
+      - ORDER_SERVICE_PORT=50055
+      - PAYMENT_SERVICE_HOST=payment-service
+      - PAYMENT_SERVICE_PORT=50052
+      - USER_SERVICE_HOST=user-service
+      - USER_SERVICE_PORT=50056
+      - SELLER_SERVICE_HOST=seller-service
+      - SELLER_SERVICE_PORT=50057
+      - SEARCH_SERVICE_HOST=search-service
+      - SEARCH_SERVICE_PORT=50052
+      - NOTIFICATION_SERVICE_HOST=notification-service
+      - NOTIFICATION_SERVICE_PORT=50058
+    depends_on:
+      redis-bff:
+        condition: service_started
+    networks:
+      - bff-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8085/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  redis-bff:
+    image: redis:7-alpine
+    container_name: redis-bff
+    ports:
+      - "6381:6379"
+    volumes:
+      - redis-bff-data:/data
+    networks:
+      - bff-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  redis-bff-data:
+
+networks:
+  bff-network:
+    driver: bridge

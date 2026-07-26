@@ -1,0 +1,5 @@
+name: auth-service
+version: 1.0.0
+appVersion: "1.0.0"
+description: Auth Service - gRPC authentication microservice
+type: application

@@ -1,0 +1,138 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - "alertmanager:9093"
+
+rule_files:
+  - "alerting_rules.yml"
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  - job_name: "blackbox"
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - "http://catalog-service:8080/health"
+          - "http://auth-service:8082/health"
+          - "http://search-service:8081/health"
+          - "http://cart-service:8081/health"
+          - "http://order-service:8083/health"
+          - "http://payment-service:8084/health"
+          - "http://notification-service:8086/health"
+          - "http://user-service:8087/health"
+          - "http://seller-service:8085/health"
+          - "http://bff-service:8085/health"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: __address__
+        replacement: "blackbox-exporter:9115"
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: monitor
+        replacement: "marketplace-monitor"
+
+  - job_name: "catalog-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["catalog-service:8080"]
+        labels:
+          service: "catalog-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "auth-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["auth-service:8082"]
+        labels:
+          service: "auth-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "search-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["search-service:8081"]
+        labels:
+          service: "search-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "cart-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["cart-service:8081"]
+        labels:
+          service: "cart-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "order-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["order-service:8083"]
+        labels:
+          service: "order-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "payment-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["payment-service:8084"]
+        labels:
+          service: "payment-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "notification-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["notification-service:8086"]
+        labels:
+          service: "notification-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "user-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["user-service:8087"]
+        labels:
+          service: "user-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "seller-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["seller-service:8085"]
+        labels:
+          service: "seller-service"
+          tier: "backend"
+    metrics_path: /metrics
+
+  - job_name: "bff-service"
+    scrape_interval: 10s
+    static_configs:
+      - targets: ["bff-service:8085"]
+        labels:
+          service: "bff-service"
+          tier: "gateway"
+    metrics_path: /metrics

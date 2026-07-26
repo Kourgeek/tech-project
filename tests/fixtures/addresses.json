@@ -1,0 +1,72 @@
+[
+  {
+    "id": "addr-001",
+    "user_id": "usr-001",
+    "full_name": "Alex Buyer",
+    "line1": "123 Main Street",
+    "line2": "Apt 4B",
+    "city": "New York",
+    "state": "NY",
+    "postal_code": "10001",
+    "country": "US",
+    "phone": "+1-555-0101",
+    "is_default": true,
+    "created_at": "2025-01-20T10:00:00Z"
+  },
+  {
+    "id": "addr-002",
+    "user_id": "usr-001",
+    "full_name": "Alex Buyer",
+    "line1": "456 Oak Avenue",
+    "line2": "",
+    "city": "Brooklyn",
+    "state": "NY",
+    "postal_code": "11201",
+    "country": "US",
+    "phone": "+1-555-0101",
+    "is_default": false,
+    "created_at": "2025-03-15T14:00:00Z"
+  },
+  {
+    "id": "addr-003",
+    "user_id": "usr-002",
+    "full_name": "Sara Seller",
+    "line1": "789 Commerce Blvd",
+    "line2": "Suite 200",
+    "city": "San Francisco",
+    "state": "CA",
+    "postal_code": "94102",
+    "country": "US",
+    "phone": "+1-555-0102",
+    "is_default": true,
+    "created_at": "2025-02-15T09:00:00Z"
+  },
+  {
+    "id": "addr-004",
+    "user_id": "usr-003",
+    "full_name": "Admin User",
+    "line1": "1 Government Plaza",
+    "line2": "",
+    "city": "Washington",
+    "state": "DC",
+    "postal_code": "20001",
+    "country": "US",
+    "phone": "+1-555-0103",
+    "is_default": true,
+    "created_at": "2024-12-05T12:00:00Z"
+  },
+  {
+    "id": "addr-005",
+    "user_id": "usr-005",
+    "full_name": "New User",
+    "line1": "321 First Lane",
+    "line2": "",
+    "city": "Austin",
+    "state": "TX",
+    "postal_code": "73301",
+    "country": "US",
+    "phone": "+1-555-0105",
+    "is_default": true,
+    "created_at": "2025-07-01T00:00:00Z"
+  }
+]

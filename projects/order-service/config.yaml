@@ -1,0 +1,36 @@
+name: order-service
+description: "Order Service - Order management and processing"
+version: 0.1.0
+
+server:
+  grpc_port: 50053
+  http_port: 8082
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: postgres
+  dbname: order_db
+  ssl_mode: disable
+  max_idle_conns: 10
+  max_open_conns: 100
+
+kafka:
+  brokers:
+    - localhost:9092
+  order_created_topic: order.created
+  order_status_changed_topic: order.status_changed
+  max_retries: 3
+
+cart_service:
+  host: localhost
+  port: 50050
+
+catalog_service:
+  host: localhost
+  port: 50051
+
+logging:
+  level: info
+  format: json

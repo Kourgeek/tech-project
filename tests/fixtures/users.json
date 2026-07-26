@@ -1,0 +1,67 @@
+[
+  {
+    "id": "usr-001",
+    "email": "buyer@example.com",
+    "password_hash": "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01",
+    "first_name": "Alex",
+    "last_name": "Buyer",
+    "phone": "+1-555-0101",
+    "role": "user",
+    "is_active": true,
+    "is_verified": true,
+    "created_at": "2025-01-15T10:00:00Z",
+    "updated_at": "2025-06-20T14:30:00Z"
+  },
+  {
+    "id": "usr-002",
+    "email": "seller@example.com",
+    "password_hash": "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ02",
+    "first_name": "Sara",
+    "last_name": "Seller",
+    "phone": "+1-555-0102",
+    "role": "seller",
+    "is_active": true,
+    "is_verified": true,
+    "created_at": "2025-02-10T08:00:00Z",
+    "updated_at": "2025-07-01T09:15:00Z"
+  },
+  {
+    "id": "usr-003",
+    "email": "admin@example.com",
+    "password_hash": "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ03",
+    "first_name": "Admin",
+    "last_name": "User",
+    "phone": "+1-555-0103",
+    "role": "admin",
+    "is_active": true,
+    "is_verified": true,
+    "created_at": "2024-12-01T12:00:00Z",
+    "updated_at": "2025-05-10T16:45:00Z"
+  },
+  {
+    "id": "usr-004",
+    "email": "inactive@example.com",
+    "password_hash": "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ04",
+    "first_name": "Inactive",
+    "last_name": "User",
+    "phone": "+1-555-0104",
+    "role": "user",
+    "is_active": false,
+    "is_verified": false,
+    "created_at": "2025-03-05T11:00:00Z",
+    "updated_at": "2025-03-05T11:00:00Z"
+  },
+  {
+    "id": "usr-005",
+    "email": "newuser@example.com",
+    "password_hash": "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ05",
+    "first_name": "New",
+    "last_name": "User",
+    "phone": "+1-555-0105",
+    "role": "user",
+    "is_active": true,
+    "is_verified": false,
+    "created_at": "2025-07-01T00:00:00Z",
+    "updated_at": "2025-07-01T00:00:00Z"
+  }
+]

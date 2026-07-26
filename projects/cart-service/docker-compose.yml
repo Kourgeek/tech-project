@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  cart-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cart-service
+    ports:
+      - "8081:8081"
+      - "50053:50053"
+    environment:
+      - GRPC_PORT=50053
+      - SERVER_PORT=8081
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_NAME=cart_db
+      - DB_SSL_MODE=disable
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=
+      - REDIS_DB=1
+      - REDIS_CART_TTL=86400
+      - REDIS_SAVED_TTL=2592000
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50051
+      - LOG_LEVEL=info
+    depends_on:
+      redis:
+        condition: service_started
+    networks:
+      - cart-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: cart-redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - cart-network
+
+volumes:
+  redis-data:
+
+networks:
+  cart-network:
+    driver: bridge

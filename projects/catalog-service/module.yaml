@@ -1,0 +1,5 @@
+name: catalog-service
+version: 0.1.0
+description: "Catalog Service - Product, Category, and Brand management"
+language: go
+runtime: 1.21

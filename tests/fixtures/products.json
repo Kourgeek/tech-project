@@ -1,0 +1,180 @@
+[
+  {
+    "id": "prod-001",
+    "name": "Wireless Bluetooth Headphones",
+    "description": "Premium noise-cancelling over-ear headphones with 30-hour battery life",
+    "price": 79.99,
+    "currency": "USD",
+    "category": "Electronics",
+    "brand": "AudioTech",
+    "seller_id": "seller-001",
+    "sku": "AT-WBH-001",
+    "is_active": true,
+    "stock_quantity": 150,
+    "images": [
+      "https://example.com/images/headphones-1.jpg",
+      "https://example.com/images/headphones-2.jpg"
+    ],
+    "attributes": {
+      "color": "Black",
+      "weight_g": 250,
+      "connectivity": "Bluetooth 5.0",
+      "battery_life_hours": 30
+    }
+  },
+  {
+    "id": "prod-002",
+    "name": "Mechanical Gaming Keyboard",
+    "description": "RGB mechanical keyboard with Cherry MX switches and programmable macros",
+    "price": 149.99,
+    "currency": "USD",
+    "category": "Electronics",
+    "brand": "KeyMaster",
+    "seller_id": "seller-002",
+    "sku": "KM-MGK-002",
+    "is_active": true,
+    "stock_quantity": 75,
+    "images": [
+      "https://example.com/images/keyboard-1.jpg"
+    ],
+    "attributes": {
+      "switch_type": "Cherry MX Blue",
+      "backlight": "RGB",
+      "connection": "USB-C",
+      "layout": "Full-size"
+    }
+  },
+  {
+    "id": "prod-003",
+    "name": "Organic Green Tea Set",
+    "description": "Premium Japanese organic green tea collection with 6 varieties",
+    "price": 34.50,
+    "currency": "USD",
+    "category": "Food & Beverage",
+    "brand": "TeaHouse",
+    "seller_id": "seller-003",
+    "sku": "TH-OGT-003",
+    "is_active": true,
+    "stock_quantity": 200,
+    "images": [
+      "https://example.com/images/tea-set-1.jpg"
+    ],
+    "attributes": {
+      "weight_g": 300,
+      "variety_count": 6,
+      "origin": "Japan",
+      "organic_certified": true
+    }
+  },
+  {
+    "id": "prod-004",
+    "name": "Running Shoes Pro",
+    "description": "Lightweight running shoes with responsive cushioning and breathable mesh upper",
+    "price": 120.00,
+    "currency": "USD",
+    "category": "Sports & Outdoors",
+    "brand": "SpeedStep",
+    "seller_id": "seller-001",
+    "sku": "SS-RSP-004",
+    "is_active": true,
+    "stock_quantity": 0,
+    "images": [
+      "https://example.com/images/shoes-1.jpg",
+      "https://example.com/images/shoes-2.jpg"
+    ],
+    "attributes": {
+      "size_range": "7-14",
+      "color": "Blue/White",
+      "weight_g": 280,
+      "sole_material": "EVA"
+    }
+  },
+  {
+    "id": "prod-005",
+    "name": "Smart Watch Ultra",
+    "description": "Advanced smartwatch with health monitoring, GPS, and 7-day battery",
+    "price": 299.99,
+    "currency": "USD",
+    "category": "Electronics",
+    "brand": "TechGear",
+    "seller_id": "seller-002",
+    "sku": "TG-SWU-005",
+    "is_active": false,
+    "stock_quantity": 0,
+    "images": [
+      "https://example.com/images/watch-1.jpg"
+    ],
+    "attributes": {
+      "display": "AMOLED 1.9\"",
+      "battery_days": 7,
+      "water_resistance": "5ATM",
+      "gps": true
+    }
+  },
+  {
+    "id": "prod-006",
+    "name": "Yoga Mat Premium",
+    "description": "Extra thick non-slip yoga mat with carrying strap",
+    "price": 45.00,
+    "currency": "USD",
+    "category": "Sports & Outdoors",
+    "brand": "FlexFit",
+    "seller_id": "seller-003",
+    "sku": "FF-YMP-006",
+    "is_active": true,
+    "stock_quantity": 300,
+    "images": [
+      "https://example.com/images/yoga-mat-1.jpg"
+    ],
+    "attributes": {
+      "thickness_mm": 8,
+      "length_cm": 183,
+      "width_cm": 61,
+      "material": "TPE"
+    }
+  },
+  {
+    "id": "prod-007",
+    "name": "Stainless Steel Water Bottle",
+    "description": "Double-wall insulated water bottle keeps drinks cold 24h or hot 12h",
+    "price": 28.99,
+    "currency": "USD",
+    "category": "Home & Kitchen",
+    "brand": "AquaVessel",
+    "seller_id": "seller-001",
+    "sku": "AV-SSW-007",
+    "is_active": true,
+    "stock_quantity": 500,
+    "images": [
+      "https://example.com/images/bottle-1.jpg"
+    ],
+    "attributes": {
+      "capacity_ml": 750,
+      "material": "18/8 Stainless Steel",
+      "insulation": "Double-wall vacuum",
+      "colors": ["Black", "Silver", "Navy"]
+    }
+  },
+  {
+    "id": "prod-008",
+    "name": "USB-C Hub 7-in-1",
+    "description": "Multiport adapter with HDMI, USB 3.0, SD card reader, and PD charging",
+    "price": 42.50,
+    "currency": "USD",
+    "category": "Electronics",
+    "brand": "ConnectPlus",
+    "seller_id": "seller-002",
+    "sku": "CP-UCH-008",
+    "is_active": true,
+    "stock_quantity": 120,
+    "images": [
+      "https://example.com/images/hub-1.jpg"
+    ],
+    "attributes": {
+      "ports": 7,
+      "hdmi_resolution": "4K@60Hz",
+      "usb_version": "3.0",
+      "pd_wattage": 100
+    }
+  }
+]

@@ -1,0 +1,29 @@
+name: catalog-service
+description: "Catalog Service - Product, Category, and Brand management"
+version: 0.1.0
+port: 8080
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: postgres
+  dbname: catalog_db
+  ssl_mode: disable
+  max_idle_conns: 10
+  max_open_conns: 100
+
+redis:
+  host: localhost
+  port: 6379
+  password: ""
+  db: 0
+
+server:
+  port: 8080
+  read_timeout: 10
+  write_timeout: 10
+
+logging:
+  level: info
+  format: json

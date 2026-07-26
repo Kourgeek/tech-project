@@ -1,35 +1,47 @@
-# tmp directory
-tmp/*
-!tmp/README.md
-!tmp/.gitkeep
-
-# Dependencies
-**/node_modules/
-
-# Coverage
-**/coverage/
-
-# Environment files
-**/.env
-**/.env.*
-!/.env.example
-
-# Logs
-**/*.log
-
-# OS files
-.DS_Store
-Thumbs.db
+# Environment
+.env
+.env.local
+.env.*.local
 
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
+*~
 
-# Secrets (additional safety)
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+infra/docker/gitlab/data/
+
+# Go
+vendor/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Terraform
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Sensitive files
 *.pem
 *.key
-*.p12
-*.pfx
-opencode_github_pat.txt
+*.pub
+
+# Socket files
+*.socket

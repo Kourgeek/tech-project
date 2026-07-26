@@ -1,0 +1,100 @@
+services:
+  search-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: search-service
+    ports:
+      - "50052:50052"
+      - "8081:8081"
+    environment:
+      - GRPC_PORT=50052
+      - HTTP_PORT=8081
+      - ES_HOSTS=http://elasticsearch:9200
+      - ES_INDEX_NAME=products
+      - ES_USERNAME=
+      - ES_PASSWORD=
+      - ES_SNIFF=false
+      - ES_HEALTHCHECK_ENABLED=true
+      - ES_HEALTHCHECK_INTERVAL=30s
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=catalog
+      - DB_PASSWORD=catalog
+      - DB_NAME=catalog
+      - DB_SSL_MODE=disable
+      - CATALOG_SERVICE_HOST=catalog-service
+      - CATALOG_SERVICE_PORT=50051
+      - LOG_LEVEL=info
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - search-network
+    restart: unless-stopped
+
+  elasticsearch:
+    image: elasticsearch:8.12.0
+    container_name: elasticsearch
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - search-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  kibana:
+    image: kibana:8.12.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - search-network
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: search-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=catalog
+      - POSTGRES_PASSWORD=catalog
+      - POSTGRES_DB=catalog
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - search-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U catalog"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  elasticsearch-data:
+  postgres-data:
+
+networks:
+  search-network:
+    driver: bridge

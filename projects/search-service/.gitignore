@@ -1,0 +1,6 @@
+# Search Service
+*.exe
+*.exe.symbols
+*.test
+coverage.out
+bin/

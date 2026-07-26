@@ -1,0 +1,908 @@
+# =============================================================================
+# Global CI/CD Pipeline Configuration
+# Marketplace - 10 Microservices
+# =============================================================================
+
+stages:
+  - lint
+  - test
+  - build
+  - scan
+  - deploy-staging
+  - deploy-production
+
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+  DOCKER_DRIVER: overlay2
+  IMAGE_REGISTRY: $CI_REGISTRY
+  SERVICE_NAMES: "auth-service cart-service notification-service bff-service user-service payment-service search-service catalog-service seller-service order-service"
+  LINTER_IMAGE: golangci/golangci-lint:v1.56.2
+  TRIVY_IMAGE: aquasec/trivy:0.52.0
+  GO_VERSION: "1.21"
+  DOCKER_BUILDKIT: "1"
+
+# =============================================================================
+# Workflow Rules
+# =============================================================================
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_COMMIT_BRANCH =~ /^feature\//
+    - if: $CI_COMMIT_BRANCH =~ /^release\//
+
+# =============================================================================
+# Cache Configuration
+# =============================================================================
+cache:
+  key:
+    files:
+      - go.sum
+  paths:
+    - .cache/go-build
+    - .cache/golangci-lint
+    - .cache/mod
+
+# =============================================================================
+# Lint Stage
+# =============================================================================
+.lint-template:
+  stage: lint
+  image: $LINTER_IMAGE
+  variables:
+    CGO_ENABLED: "0"
+  before_script:
+    - go version
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_COMMIT_BRANCH =~ /^feature\//
+  allow_failure: false
+
+lint-auth-service:
+  extends: .lint-template
+  script:
+    - cd projects/auth-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/auth-service/lint-results.xml
+      test_results:
+        - projects/auth-service/test-results.xml
+
+lint-cart-service:
+  extends: .lint-template
+  script:
+    - cd projects/cart-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/cart-service/lint-results.xml
+      test_results:
+        - projects/cart-service/test-results.xml
+
+lint-notification-service:
+  extends: .lint-template
+  script:
+    - cd projects/notification-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/notification-service/lint-results.xml
+      test_results:
+        - projects/notification-service/test-results.xml
+
+lint-bff-service:
+  extends: .lint-template
+  script:
+    - cd projects/bff-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/bff-service/lint-results.xml
+      test_results:
+        - projects/bff-service/test-results.xml
+
+lint-user-service:
+  extends: .lint-template
+  script:
+    - cd projects/user-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/user-service/lint-results.xml
+      test_results:
+        - projects/user-service/test-results.xml
+
+lint-payment-service:
+  extends: .lint-template
+  script:
+    - cd projects/payment-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/payment-service/lint-results.xml
+      test_results:
+        - projects/payment-service/test-results.xml
+
+lint-search-service:
+  extends: .lint-template
+  script:
+    - cd projects/search-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/search-service/lint-results.xml
+      test_results:
+        - projects/search-service/test-results.xml
+
+lint-catalog-service:
+  extends: .lint-template
+  script:
+    - cd projects/catalog-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/catalog-service/lint-results.xml
+      test_results:
+        - projects/catalog-service/test-results.xml
+
+lint-seller-service:
+  extends: .lint-template
+  script:
+    - cd projects/seller-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/seller-service/lint-results.xml
+      test_results:
+        - projects/seller-service/test-results.xml
+
+lint-order-service:
+  extends: .lint-template
+  script:
+    - cd projects/order-service
+    - golangci-lint run ./... --config ../../.golangci.yml --timeout 300s --out-format table
+  artifacts:
+    when: always
+    reports:
+      lint_results:
+        - projects/order-service/lint-results.xml
+      test_results:
+        - projects/order-service/test-results.xml
+
+# =============================================================================
+# Test Stage
+# =============================================================================
+.test-template:
+  stage: test
+  image: golang:$GO_VERSION
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: 1
+  before_script:
+    - go version
+    - go install github.com/jstemmer/go-junit-report/v2@latest
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_COMMIT_BRANCH =~ /^feature\//
+  allow_failure: false
+
+test-auth-service:
+  extends: .test-template
+  script:
+    - cd projects/auth-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/auth-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/auth-service/coverage.out
+    paths:
+      - projects/auth-service/coverage.out
+      - projects/auth-service/test-results.xml
+    expire_in: 30 days
+
+test-cart-service:
+  extends: .test-template
+  script:
+    - cd projects/cart-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/cart-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/cart-service/coverage.out
+    paths:
+      - projects/cart-service/coverage.out
+      - projects/cart-service/test-results.xml
+    expire_in: 30 days
+
+test-notification-service:
+  extends: .test-template
+  script:
+    - cd projects/notification-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/notification-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/notification-service/coverage.out
+    paths:
+      - projects/notification-service/coverage.out
+      - projects/notification-service/test-results.xml
+    expire_in: 30 days
+
+test-bff-service:
+  extends: .test-template
+  script:
+    - cd projects/bff-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/bff-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/bff-service/coverage.out
+    paths:
+      - projects/bff-service/coverage.out
+      - projects/bff-service/test-results.xml
+    expire_in: 30 days
+
+test-user-service:
+  extends: .test-template
+  script:
+    - cd projects/user-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/user-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/user-service/coverage.out
+    paths:
+      - projects/user-service/coverage.out
+      - projects/user-service/test-results.xml
+    expire_in: 30 days
+
+test-payment-service:
+  extends: .test-template
+  script:
+    - cd projects/payment-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/payment-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/payment-service/coverage.out
+    paths:
+      - projects/payment-service/coverage.out
+      - projects/payment-service/test-results.xml
+    expire_in: 30 days
+
+test-search-service:
+  extends: .test-template
+  script:
+    - cd projects/search-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/search-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/search-service/coverage.out
+    paths:
+      - projects/search-service/coverage.out
+      - projects/search-service/test-results.xml
+    expire_in: 30 days
+
+test-catalog-service:
+  extends: .test-template
+  script:
+    - cd projects/catalog-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/catalog-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/catalog-service/coverage.out
+    paths:
+      - projects/catalog-service/coverage.out
+      - projects/catalog-service/test-results.xml
+    expire_in: 30 days
+
+test-seller-service:
+  extends: .test-template
+  script:
+    - cd projects/seller-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/seller-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/seller-service/coverage.out
+    paths:
+      - projects/seller-service/coverage.out
+      - projects/seller-service/test-results.xml
+    expire_in: 30 days
+
+test-order-service:
+  extends: .test-template
+  script:
+    - cd projects/order-service
+    - go test ./... -v -coverprofile=coverage.out -covermode=count
+    - go-junit-report -in out.tmp -out test-results.xml < /dev/null || true
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - projects/order-service/test-results.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: projects/order-service/coverage.out
+    paths:
+      - projects/order-service/coverage.out
+      - projects/order-service/test-results.xml
+    expire_in: 30 days
+
+# =============================================================================
+# Build Stage
+# =============================================================================
+.build-template:
+  stage: build
+  image: docker:24.0
+  services:
+    - docker:24.0-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: 1
+    DOCKER_BUILDKIT: 1
+  before_script:
+    - docker info
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_COMMIT_BRANCH =~ /^feature\//
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  allow_failure: false
+
+build-auth-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/auth-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/auth-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/auth-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/auth-service:latest
+        --target builder
+        -f projects/auth-service/Dockerfile
+        projects/auth-service
+    - echo "Auth service built successfully"
+
+build-cart-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/cart-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/cart-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/cart-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/cart-service:latest
+        --target builder
+        -f projects/cart-service/Dockerfile
+        projects/cart-service
+    - echo "Cart service built successfully"
+
+build-notification-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/notification-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/notification-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/notification-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/notification-service:latest
+        --target builder
+        -f projects/notification-service/Dockerfile
+        projects/notification-service
+    - echo "Notification service built successfully"
+
+build-bff-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/bff-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/bff-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/bff-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/bff-service:latest
+        --target builder
+        -f projects/bff-service/Dockerfile
+        projects/bff-service
+    - echo "BFF service built successfully"
+
+build-user-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/user-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/user-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/user-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/user-service:latest
+        --target builder
+        -f projects/user-service/Dockerfile
+        projects/user-service
+    - echo "User service built successfully"
+
+build-payment-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/payment-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/payment-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/payment-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/payment-service:latest
+        --target builder
+        -f projects/payment-service/Dockerfile
+        projects/payment-service
+    - echo "Payment service built successfully"
+
+build-search-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/search-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/search-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/search-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/search-service:latest
+        --target builder
+        -f projects/search-service/Dockerfile
+        projects/search-service
+    - echo "Search service built successfully"
+
+build-catalog-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/catalog-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/catalog-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/catalog-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/catalog-service:latest
+        --target builder
+        -f projects/catalog-service/Dockerfile
+        projects/catalog-service
+    - echo "Catalog service built successfully"
+
+build-seller-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/seller-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/seller-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/seller-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/seller-service:latest
+        --target builder
+        -f projects/seller-service/Dockerfile
+        projects/seller-service
+    - echo "Seller service built successfully"
+
+build-order-service:
+  extends: .build-template
+  script:
+    - docker buildx create --use --name marketplace-builder --driver docker-container
+    - docker buildx build
+        --push
+        --cache-from=type=registry,ref=$IMAGE_REGISTRY/project/order-service:cache
+        --cache-to=type=registry,ref=$IMAGE_REGISTRY/project/order-service:cache,mode=max
+        --tag $IMAGE_REGISTRY/project/order-service:$CI_COMMIT_SHORT_SHA
+        --tag $IMAGE_REGISTRY/project/order-service:latest
+        --target builder
+        -f projects/order-service/Dockerfile
+        projects/order-service
+    - echo "Order service built successfully"
+
+# =============================================================================
+# Security Scan Stage (Trivy)
+# =============================================================================
+.scan-template:
+  stage: scan
+  image: $TRIVY_IMAGE
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  allow_failure: false
+
+scan-auth-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/auth-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-cart-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/cart-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-notification-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/notification-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-bff-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/bff-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-user-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/user-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-payment-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/payment-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-search-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/search-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-catalog-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/catalog-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-seller-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/seller-service:$CI_COMMIT_SHORT_SHA || true
+
+scan-order-service:
+  extends: .scan-template
+  script:
+    - trivy image --severity HIGH,CRITICAL --exit-code 0 --format table $IMAGE_REGISTRY/project/order-service:$CI_COMMIT_SHORT_SHA || true
+
+# =============================================================================
+# Deploy Staging Stage
+# =============================================================================
+.deploy-staging-template:
+  stage: deploy-staging
+  image: alpine:3.19
+  before_script:
+    - apk add --no-cache curl bash openssh-client
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: always
+    - if: $CI_COMMIT_BRANCH == "staging"
+      when: always
+  allow_failure: false
+
+deploy-staging-auth-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying auth-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/auth-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-cart-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying cart-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/cart-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-notification-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying notification-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/notification-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-bff-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying bff-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/bff-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-user-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying user-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/user-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-payment-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying payment-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/payment-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-search-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying search-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/search-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-catalog-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying catalog-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/catalog-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-seller-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying seller-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/seller-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+deploy-staging-order-service:
+  extends: .deploy-staging-template
+  script:
+    - |
+      echo "Deploying order-service to staging..."
+      echo "Target: staging.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/order-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: staging
+    url: https://staging.marketplace.local
+
+# =============================================================================
+# Deploy Production Stage (Manual)
+# =============================================================================
+.deploy-production-template:
+  stage: deploy-production
+  image: alpine:3.19
+  before_script:
+    - apk add --no-cache curl bash openssh-client
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+    - if: $CI_COMMIT_BRANCH == "staging"
+      when: manual
+  allow_failure: false
+
+deploy-production-auth-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying auth-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/auth-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-cart-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying cart-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/cart-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-notification-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying notification-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/notification-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-bff-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying bff-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/bff-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-user-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying user-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/user-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-payment-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying payment-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/payment-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-search-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying search-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/search-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-catalog-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying catalog-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/catalog-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-seller-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying seller-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/seller-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local
+
+deploy-production-order-service:
+  extends: .deploy-production-template
+  script:
+    - |
+      echo "Deploying order-service to production..."
+      echo "Target: production.environment.marketplace.local"
+      echo "Image: $IMAGE_REGISTRY/project/order-service:$CI_COMMIT_SHORT_SHA"
+      echo "Deploy command placeholder - integrate with Kubernetes/Helm/Ansible"
+  environment:
+    name: production
+    url: https://marketplace.local

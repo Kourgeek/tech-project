@@ -1,0 +1,64 @@
+modules:
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: "ip4"
+      ip_protocol_fallback: false
+      no_follow_redirects: false
+      fail_if_ssl: false
+      fail_if_not_ssl: true
+      fail_if_body_not_matches: []
+      fail_if_body_matches: []
+      fail_if_header_not_matches: []
+      fail_if_header_matches: []
+      tls_config:
+        insecure_skip_verify: false
+      compression: ""
+      method: "GET"
+      body: null
+      basic_auth: null
+      bearer_token_file: ""
+      follow_redirects: true
+      headers: {}
+      ignore_failures: false
+      ignore_body: false
+      no_compression: false
+      proxy_connect_header: {}
+      proxy_from_environment: false
+      proxy_url: ""
+      raise_error: false
+      val_authorization: null
+      val_basic_auth: null
+      val_bearer_token: null
+      val_cert: null
+      val_proxy_basic_auth: null
+      val_proxy_bearer_token: null
+      val_tls_client_config: null
+      val_tls_server_config: null
+      val_traverse_redirects: null
+      val_url: null
+  http_post:
+    prober: http
+    timeout: 10s
+    http:
+      method: "POST"
+      preferred_ip_protocol: "ip4"
+  http_head:
+    prober: http
+    timeout: 10s
+    http:
+      method: "HEAD"
+      preferred_ip_protocol: "ip4"
+      fail_if_body_not_matches: []
+      fail_if_body_matches: []
+  tcp_connect:
+    prober: tcp
+    timeout: 10s
+  icmp:
+    prober: icmp
+    timeout: 10s
+    icmp:
+      preferred_ip_protocol: "ip4"
+      payload_size: 64
+      timeout_seconds: 5

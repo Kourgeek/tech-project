@@ -1,0 +1,32 @@
+name: payment-service
+description: "Payment Service - Handles payments, refunds, and payment methods"
+version: 0.1.0
+port: 8081
+grpc_port: 50052
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: postgres
+  dbname: payment_db
+  ssl_mode: disable
+  max_idle_conns: 10
+  max_open_conns: 100
+
+stripe:
+  secret_key: ""
+  webhook_secret: ""
+
+yoomoney:
+  shop_id: ""
+  token: ""
+
+kafka:
+  brokers:
+    - localhost:9092
+  topic: marketplace-events
+
+logging:
+  level: info
+  format: json

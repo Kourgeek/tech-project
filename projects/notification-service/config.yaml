@@ -1,0 +1,56 @@
+name: notification-service
+description: "Notification Service - Email, Push, SMS notifications for marketplace"
+version: 0.1.0
+
+server:
+  grpc_port: 50056
+  http_port: 8086
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: postgres
+  dbname: notification_db
+  ssl_mode: disable
+  max_idle_conns: 10
+  max_open_conns: 100
+
+redis:
+  host: localhost
+  port: 6379
+  db: 0
+  password: ""
+
+kafka:
+  brokers:
+    - localhost:9092
+  consumer_group: notification-service-group
+  topics:
+    order_created: order.created
+    order_status_changed: order.status_changed
+    payment_completed: payment.completed
+    payment_failed: payment.failed
+
+smtp:
+  host: localhost
+  port: 587
+  username: ""
+  password: ""
+  from_email: noreply@marketplace.local
+  enable_tls: true
+
+push:
+  provider: firebase
+  enabled: false
+
+sms:
+  provider: twilio
+  enabled: false
+  account_sid: ""
+  auth_token: ""
+  from_number: ""
+
+logging:
+  level: info
+  format: json

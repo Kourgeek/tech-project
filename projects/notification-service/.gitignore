@@ -1,0 +1,14 @@
+# Binaries
+bin/
+
+# Coverage
+coverage.out
+
+# IDE
+.idea/
+.vscode/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
