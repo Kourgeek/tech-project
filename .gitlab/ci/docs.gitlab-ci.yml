@@ -1,0 +1,11 @@
+docs:check:
+  stage: docs
+  image: node:20-alpine
+  script:
+    - npm ci
+    - npm run docs:check --if-present
+  artifacts:
+    when: always
+    paths:
+      - docs/_build/
+    expire_in: 7 days

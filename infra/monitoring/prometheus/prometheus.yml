@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'gitlab'
+    static_configs:
+      - targets: ['gitlab:8929']
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

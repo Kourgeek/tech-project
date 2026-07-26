@@ -1,0 +1,6 @@
+security:audit:
+  stage: security
+  image: node:20-alpine
+  script:
+    - npm audit --production
+  allow_failure: false

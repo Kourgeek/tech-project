@@ -1,0 +1,15 @@
+terraform:plan:
+  stage: infrastructure
+  image: hashicorp/terraform:latest
+  script:
+    - terraform init
+    - terraform plan -input=false
+  artifacts:
+    when: always
+    paths:
+      - .terraform/providers/
+    expire_in: 1 day
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - infra/terraform/**/*

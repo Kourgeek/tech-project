@@ -1,0 +1,35 @@
+# OpenCode Configuration
+
+## Agents
+
+Agents are loaded from:
+
+1. Project override: `.opencode/agents/<agent>.agent.md`
+2. Global library: `C:\Users\andre\.config\opencode\agents\<agent>.agent.md`
+
+## Skills
+
+Skills are loaded from:
+
+1. Project override: `.opencode/skills/<skill>.skill.md`
+2. Global library: `C:\Users\andre\.config\opencode\skills\<skill>.skill.md`
+
+## Priority
+
+Project files override global files with the same name.
+
+## Available Agents
+
+| Agent | File | Role |
+|---|---|---|
+| orchestrator | orchestrator.agent.md | Task coordinator |
+| analyst | analyst.agent.md | Requirements analysis |
+| developer | developer.agent.md | Code and architecture |
+| tester | tester.agent.md | Testing and QA |
+| devops | devops.agent.md | Infrastructure and deployment |
+| github | github.agent.md | SCM and release management |
+| techwriter | techwriter.agent.md | Technical documentation |
+
+## Available Skills
+
+See `skills/README.md` for the full skill registry.

@@ -1,0 +1,7 @@
+lint:
+  stage: lint
+  image: node:20-alpine
+  script:
+    - npm ci
+    - npm run lint --if-present
+  allow_failure: false
