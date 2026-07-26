@@ -4,21 +4,25 @@
 
 - ID: TASK-001
 - Title: Deploy GitLab via Docker
-- Status: in_progress
+- Status: done
 - Branch: infra/TASK-001-gitlab-setup
 - Artifact: artifacts/tasks/TASK-001-gitlab-setup.md
+- MR: https://github.com/Kourgeek/tech-project/pull/1
 
 ## Next Actions
 
-1. Review specification
-2. Configure Docker Compose for GitLab
-3. Create startup documentation
-4. Test deployment
-5. Create MR
+1. Merge PR #1
+2. Start GitLab locally: `cd infra/docker/gitlab && docker compose up -d`
+3. Access GitLab at http://localhost:8929
+4. Create group `workspace` and project `project-root`
+5. Set up Personal Access Token
+6. Configure branch protection
+7. Connect local repo as remote
+8. Create next task artifact
 
 ## Active Branch
 
-infra/TASK-001-gitlab-setup
+main
 
 ## Last Updated
 

@@ -2,17 +2,18 @@
 id: TASK-001
 title: Deploy GitLab via Docker
 type: task
-status: in_progress
-version: 0.1.0
+status: done
+version: 1.0.0
 created: 2026-07-26
 updated: 2026-07-26
 owner: andre
 agent: orchestrator
 branch: infra/TASK-001-gitlab-setup
 gitlab_issue: ""
-gitlab_mr: ""
+gitlab_mr: https://github.com/Kourgeek/tech-project/pull/1
 related_requirements: []
-related_tests: []
+related_tests:
+  - TEST-001
 ---
 
 # TASK-001 — Deploy GitLab via Docker
