@@ -2,22 +2,23 @@
 
 ## Current Task
 
-- ID: none
-- Title: Project initialization
-- Status: todo
-- Branch: main
-- Artifact: -
+- ID: TASK-001
+- Title: Deploy GitLab via Docker
+- Status: in_progress
+- Branch: infra/TASK-001-gitlab-setup
+- Artifact: artifacts/tasks/TASK-001-gitlab-setup.md
 
 ## Next Actions
 
-1. Review SPECIFICATION_SDD.md
-2. Initialize Git repository
-3. Configure GitLab remote
-4. Create first task artifact
+1. Review specification
+2. Configure Docker Compose for GitLab
+3. Create startup documentation
+4. Test deployment
+5. Create MR
 
 ## Active Branch
 
-main
+infra/TASK-001-gitlab-setup
 
 ## Last Updated
 
